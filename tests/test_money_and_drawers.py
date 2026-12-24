@@ -1,4 +1,8 @@
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import drawer_layout
 import money
@@ -61,6 +65,30 @@ class PathTests(unittest.TestCase):
         self.assertFalse(paths.is_frozen())
         self.assertEqual(paths.database_path(), expected)
         self.assertEqual(DB_PATH, expected)
+
+    def test_windows_app_keeps_data_in_local_app_data(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"LOCALAPPDATA": tmp}
+        ), mock.patch.object(paths.sys, "platform", "win32"), mock.patch.object(
+            paths, "is_frozen", return_value=True
+        ):
+            self.assertEqual(paths.data_dir(), Path(tmp) / "Ganorabricks")
+
+    def test_windows_catalog_is_found_below_the_brickstore_folder(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"LOCALAPPDATA": tmp}
+        ), mock.patch.object(paths.sys, "platform", "win32"):
+            os.environ.pop("BRICKSTORE_DATABASE", None)
+            catalog = Path(tmp) / "BrickStore" / "cache" / "database-v12"
+            self.assertEqual(paths.brickstore_catalog_path(), catalog)
+            nested = Path(tmp) / "BrickStore" / "other" / "database-v12"
+            nested.parent.mkdir(parents=True)
+            nested.write_bytes(b"")
+            self.assertEqual(paths.brickstore_catalog_path(), nested)
+
+    def test_catalog_override(self):
+        with mock.patch.dict(os.environ, {"BRICKSTORE_DATABASE": "elsewhere"}):
+            self.assertEqual(paths.brickstore_catalog_path(), Path("elsewhere"))
 
 
 class DrawerTests(unittest.TestCase):

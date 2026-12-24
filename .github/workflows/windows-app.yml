@@ -1,0 +1,42 @@
+name: Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "**.py"
+      - "templates/**"
+      - "static/**"
+      - "requirements*.txt"
+      - "packaging/Ganorabricks-windows.spec"
+      - "scripts/*.ps1"
+      - ".github/workflows/windows-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Build
+        shell: pwsh
+        run: ./scripts/build_windows_app.ps1
+      - name: Test
+        shell: pwsh
+        run: .venv\Scripts\python.exe -m unittest tests.test_money_and_drawers -v
+      - name: Start the .exe
+        shell: pwsh
+        run: ./scripts/check_windows_app.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Ganorabricks-windows
+          path: dist/Ganorabricks.exe
+          if-no-files-found: error
