@@ -20,11 +20,18 @@ try {
         $window = Get-Process Ganorabricks -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Ganorabricks" }
     }
     if (-not $window) { throw "The app window did not open." }
-    # The window's own page load shows up as a browser request in the log.
-    Start-Sleep 5
-    if (-not (Select-String -Path (Join-Path $data "app.log") -Pattern "GET /static/forms.js" -Quiet)) {
+    # Only the window requests forms.js. The first WebView2 start can be slow.
+    $loaded = $false
+    for ($i = 0; $i -lt 45 -and -not $loaded; $i++) {
+        Start-Sleep 1
+        $loaded = Select-String -Path (Join-Path $data "app.log") -Pattern "GET /static/forms.js" -Quiet
+    }
+    if (-not $loaded) {
+        Get-Process msedgewebview2, Ganorabricks -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, MainWindowTitle | Out-Host
+        Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue | Select-Object name, pv | Out-Host
         throw "The window opened but did not load the page."
     }
+    Write-Host "Page loaded after about $i s."
     Write-Host "Window opened and loaded the home page."
 }
 finally {
