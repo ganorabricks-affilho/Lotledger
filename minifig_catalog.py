@@ -8,8 +8,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import bricklink
+from paths import brickstore_catalog_path
 
-CATALOG_PATH = Path.home() / "Library" / "Caches" / "BrickStore" / "database-v12"
 PAGE_SIZE = 40
 # BrickStore lists these with a parts list that does not match the real figure.
 SKIP_FIG_IDS = {"gen101", "gen102"}
@@ -233,7 +233,7 @@ def _minifigs(data: bytes, payload: int, size: int, minifig_type: int, colors: l
 
 
 def load(path: Path | None = None) -> dict:
-    catalog_path = path or CATALOG_PATH
+    catalog_path = path or brickstore_catalog_path()
     if not catalog_path.is_file():
         raise CatalogError(f"BrickStore catalog was not found at {catalog_path}.")
     stat = catalog_path.stat()

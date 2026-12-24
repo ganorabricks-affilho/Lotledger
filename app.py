@@ -1498,7 +1498,7 @@ def forge():
         rows=result["rows"],
         result=result,
         filters={"q": q, "page": result["page"]},
-        generated_at=generated.strftime("%b %-d, %Y") if generated else "",
+        generated_at=f"{generated:%b} {generated.day}, {generated.year}" if generated else "",
         has_affiliate_key=bool((db.get_setting(bricklink.AFFILIATE_KEY_SETTING) or "").strip()),
         price_refresh_running=_price_refresh_running,
         build_ids=_forge_build_ids(),
