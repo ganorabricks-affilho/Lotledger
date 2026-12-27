@@ -244,6 +244,28 @@ CREATE TABLE IF NOT EXISTS drawer_unavailable (
     drawer_code TEXT PRIMARY KEY
 );
 
+CREATE TABLE IF NOT EXISTS website_parts (
+    bl_inventory_id TEXT PRIMARY KEY,
+    shown INTEGER NOT NULL DEFAULT 1,
+    snapshot_json TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    stock_seen INTEGER,
+    owl_pending INTEGER NOT NULL DEFAULT 0,
+    gone_on TEXT NOT NULL DEFAULT '',
+    gone_reason TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS website_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bl_inventory_id TEXT NOT NULL REFERENCES website_parts(bl_inventory_id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    added_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS website_owl_orders (
+    order_number TEXT PRIMARY KEY
+);
+
 CREATE TABLE IF NOT EXISTS bl_categories (
     category_id TEXT PRIMARY KEY,
     name TEXT NOT NULL

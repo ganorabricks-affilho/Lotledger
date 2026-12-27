@@ -49,6 +49,7 @@ def main() -> None:
     port_file = data_dir() / "port"
     threading.Thread(target=_serve, args=(port,), daemon=True).start()
     _wait_until_up(port)
+    lotledger.website.start_watching()
     port_file.write_text(str(port))
     webview.create_window(
         "Ganorabricks",

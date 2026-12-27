@@ -23,6 +23,8 @@
   </div>
 </section>
 
+{% with bl_id = item.bl_inventory_id %}{% include "_website_panel.html" %}{% endwith %}
+
 <div class="panel">
   <h2>Listing</h2>
   <dl class="fields">

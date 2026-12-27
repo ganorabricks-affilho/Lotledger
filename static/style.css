@@ -1170,3 +1170,22 @@ main:has(.drawer-page) { max-width: 1360px; }
   .profit-page .stats.profit-stats,
   .profit-charts { grid-template-columns: 1fr; }
 }
+
+.website-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.website-head h2 { margin-bottom: 4px; }
+.website-head p { margin: 0; }
+.website-photos { display: flex; flex-wrap: wrap; gap: 14px; list-style: none; margin: 16px 0 0; padding: 0; }
+.website-photos img { display: block; width: 150px; height: 150px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; }
+.website-photos form { display: inline; }
+.website-photos div { display: flex; justify-content: space-between; min-height: 32px; margin-top: 4px; }
+button.plain { background: none; box-shadow: none; color: var(--blue-dark); padding: 4px 0; font-weight: 600; font-size: 0.9rem; }
+button.plain.danger { border: 0; color: var(--down); }
+.photo-drop { margin-top: 16px; padding: 20px; border: 2px dashed var(--blue); border-radius: 12px; }
+.photo-drop.is-over { background: #e6f4fb; }
+.photo-drop label { display: block; font-weight: 600; margin-bottom: 8px; }
+.photo-drop [role=status] { margin: 8px 0 0; }
+.site-state { font-weight: 600; white-space: nowrap; }
+.site-state.is-live { color: var(--up); }
+.site-state.is-pending { color: var(--orange-dark); }
+.site-state.is-muted { color: var(--muted); }
+.photo-drop button[hidden] { display: none; }

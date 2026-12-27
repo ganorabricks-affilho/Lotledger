@@ -26,6 +26,9 @@ a = Analysis(
         "brickowl",
         "brickstore",
         "minifig_catalog",
+        # Used by the page builder loaded from the website repository.
+        "argparse",
+        "http.server",
     ],
     hookspath=[],
     hooksconfig={},
