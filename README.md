@@ -48,13 +48,27 @@ Minifig Forge looks for the BrickStore catalog (`database-v12`) under `%LOCALAPP
 
 ## Mac app
 
-Build a double-clickable app on this Mac:
+The app opens its own window and does not use port 5050, so it can run beside `python app.py`.
+
+**Download a build.** On GitHub, open **Actions → Mac app** and pick the latest green run on `main`. At the bottom of the page, download the file for your Mac (GitHub sign-in required):
+
+- `Ganorabricks-mac-apple-silicon.zip` if **Apple menu → About This Mac** shows an Apple M chip
+- `Ganorabricks-mac-intel.zip` if it shows an Intel processor
+
+**Install or update:**
+
+1. Quit Ganorabricks.
+2. Unzip the download and drag `Ganorabricks.app` into **Applications**. Choose **Replace** if asked.
+3. Open it. Builds are not signed with an Apple developer account, so macOS blocks each new download once. Close the message, open **System Settings → Privacy & Security**, scroll to **Security** and choose **Open Anyway**.
+
+**Or build it on your Mac:**
 
 ```bash
+git pull
 ./scripts/build_mac_app.sh
 open dist/Ganorabricks.app
 ```
 
-The app opens its own window and does not use port 5050, so it can run beside `python app.py`.
+**Data.** The database is `~/Library/Application Support/Ganorabricks/lotledger.db`, outside the app, so replacing the app keeps it. If that file does not exist yet, a downloaded build starts empty, while one built on your Mac copies the current `data/lotledger.db` there on first launch. After that the two files are separate. To bring data into a downloaded build, quit the app and copy your `lotledger.db` over that file.
 
-Its database is `~/Library/Application Support/Ganorabricks/lotledger.db`. The first launch copies the current `data/lotledger.db` there. After that the two files are separate.
+An app built on your Mac contains a copy of `data/lotledger.db`, including your API keys. Do not share it. Downloaded builds contain no data.

@@ -7,6 +7,10 @@ from PyInstaller.utils.hooks import collect_submodules
 
 root = Path(SPECPATH).resolve().parent
 
+# A build on your own Mac carries the local database for the first launch.
+# GitHub builds have none, and must not: the database holds API keys.
+database = root / "data" / "lotledger.db"
+
 a = Analysis(
     [str(root / "mac_app.py")],
     pathex=[str(root)],
@@ -14,8 +18,8 @@ a = Analysis(
     datas=[
         (str(root / "templates"), "templates"),
         (str(root / "static"), "static"),
-        (str(root / "data" / "lotledger.db"), "data"),
-    ],
+    ]
+    + ([(str(database), "data")] if database.is_file() else []),
     hiddenimports=collect_submodules("webview")
     + [
         "paths",
