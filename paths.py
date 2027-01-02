@@ -44,9 +44,10 @@ def data_dir() -> Path:
 
 
 def database_path() -> Path:
-    """Development keeps data/lotledger.db. The Mac app copies that file once.
+    """Development keeps data/lotledger.db. A Mac app built locally copies that file once.
 
-    The Windows app is built without a copy, so it starts with an empty database.
+    The Windows app and downloaded Mac builds carry no copy, so without existing
+    data they start with an empty database.
     """
     target = data_dir() / "lotledger.db"
     if is_frozen() and not target.exists():
