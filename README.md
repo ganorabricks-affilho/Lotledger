@@ -17,6 +17,17 @@ Open http://127.0.0.1:5050
 
 SQLite data lives in `data/lotledger.db`.
 
+## Part photos on the website
+
+Open a part in **Inventory**, choose **Show on website** and drag photos in. **Inventory > Website** lists every flagged part, and **Update website** publishes them to the [Store](https://github.com/ganorabricks-affilho/Store) repository. The first time, choose **Bring in current parts** there.
+
+- While Lotledger is open it checks sales every 30 minutes and takes sold-out parts off the website by itself. It reads the BrickLink inventory, plus new BrickOwl orders that carry a BrickLink lot number. This does not import orders or change the local inventory.
+- Everything else waits for **Update website**.
+- If five or more parts, and over half of the list, look sold at once, they stay until you confirm.
+- Originals stay in the `website` folder next to the database. The website gets smaller copies without GPS or camera details.
+- Publishing uses the Git sign-in on this computer and a separate download of the website, so a Store folder you edit by hand is not touched. Pull there to see the updates.
+- Use one copy of Lotledger for the website. The Mac app and `python app.py` keep separate data, and the second one is stopped from overwriting the first.
+
 ## Windows app
 
 `Ganorabricks.exe` is a single file that opens in its own window. It needs Windows 10 or 11 with the Microsoft Edge WebView2 runtime, which is normally already installed.

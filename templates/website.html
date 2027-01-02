@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Website · Ganorabricks{% endblock %}
+{% block content %}
+{% macro run(job, label, class="btn", confirm="") %}
+<form class="sync-form" method="post" action="{{ url_for('website_run', job=job) }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  <button class="{{ class }}" type="submit"{{ ' disabled' if site.running else '' }}>{{ label }}</button>
+</form>
+{% endmacro %}
+<div class="inventory-page">
+<section class="hero">
+  <div>
+    <h1>Website</h1>
+    <p class="lede">
+      {% if not site.ready %}Show parts with photos on the website, straight from the inventory.
+      {% elif site.pending %}{{ site.pending }} change{{ '' if site.pending == 1 else 's' }} not on the website yet.
+      {% else %}The website is up to date, with {{ site.live_count }} part{{ '' if site.live_count == 1 else 's' }}.{% endif %}
+      {% if site.checked_at %}<br>Sales last checked {{ site.checked_at }}.{% endif %}
+    </p>
+  </div>
+  {% if site.ready %}
+  <div class="hero-actions">
+    {% if has_bricklink_creds %}{{ run("check", "Check sales now", "btn ghost") }}{% endif %}
+    {{ run("update", "Update website") }}
+  </div>
+  {% endif %}
+</section>
+
+{% if site.running %}
+<p class="flash" id="website-running" role="status" data-status="{{ url_for('website_status') }}">{{ site.running }}</p>
+{% elif site.result %}
+<p class="flash" role="status">{{ site.result.message }} <small>{{ site.result.at }}</small></p>
+{% endif %}
+{% if site.check_error %}
+<p class="flash">The last automatic check did not finish. {{ site.check_error }}</p>
+{% endif %}
+{% if site.other_publisher and not site.running %}
+<div class="panel">
+  <h2>Another copy of Lotledger publishes the website</h2>
+  <p>The Mac app and <code>python app.py</code> keep separate data. Use one of them for the website. Taking over replaces the website's parts with the ones listed here.</p>
+  {{ run("take-over", "Publish from this copy", confirm="Replace the parts on the website with the ones in this copy?") }}
+</div>
+{% endif %}
+{% if site.held %}
+<div class="panel">
+  <h2>{{ site.held|length }} parts look sold at the same time</h2>
+  <p>That can be a wrong answer from BrickLink, so they are still on the website.</p>
+  <ul>{% for row in site.held %}<li>{{ row.record.title }}</li>{% endfor %}</ul>
+  {{ run("confirm-sold", "They are sold, take them off") }}
+</div>
+{% endif %}
+
+{% if not site.ready %}
+<div class="panel">
+  <h2>Start with what is already online</h2>
+  <p>Lotledger downloads the website and brings in the parts that have photos there. This can take a few minutes, and nothing on the website changes.</p>
+  {{ run("bring-in", "Bring in current parts") }}
+</div>
+{% endif %}
+
+{% if site.current %}
+<div class="panel">
+  <h2>Parts for the website</h2>
+  <div class="table-scroll wide">
+    <table>
+      <thead><tr><th></th><th>Part</th><th>Photos</th><th>Qty</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in site.current %}
+        <tr>
+          <td>{% if row.photos %}<img class="thumb" src="{{ url_for('website_photo', photo_id=row.photos[0].id) }}" alt="" loading="lazy">{% elif row.record.image_url %}<img class="thumb" src="{{ row.record.image_url }}" alt="" referrerpolicy="no-referrer" loading="lazy">{% endif %}</td>
+          <td class="item"><a href="{{ url_for('website_part', bl_inventory_id=row.bl_inventory_id) }}">{{ row.record.title }}</a><small>{{ row.record.item_no }} · {{ row.record.condition }}</small></td>
+          <td>{{ row.photos|length }}</td>
+          <td>{{ row.record.qty }}</td>
+          <td><span class="site-state {{ 'is-live' if row.state == 'On the website' else 'is-muted' if row.state == 'Needs photos' else 'is-pending' }}">{{ row.state }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif site.ready %}
+<p class="empty">No parts yet. Open a part in <a href="{{ url_for('inventory') }}">Inventory</a> and choose Show on website.</p>
+{% endif %}
+
+{% if site.gone %}
+<div class="panel">
+  <h2>Sold or no longer for sale</h2>
+  <p class="lede">Photos stay on this computer. Put a part back from its page.</p>
+  <div class="table-scroll wide">
+    <table>
+      <thead><tr><th>Part</th><th>Why</th><th>Since</th></tr></thead>
+      <tbody>
+        {% for row in site.gone %}
+        <tr>
+          <td class="item"><a href="{{ url_for('website_part', bl_inventory_id=row.bl_inventory_id) }}">{{ row.record.title }}</a>{% if row.state == 'Coming off' %}<small>Still on the website until the next check</small>{% endif %}</td>
+          <td>{{ row.gone_reason }}</td>
+          <td>{{ row.gone_on }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<details class="panel">
+  <summary>Website repository</summary>
+  <form class="form" method="post" action="{{ url_for('website_repo_save') }}">
+    <label>Git address
+      <input name="repo_url" value="{{ site.repo_url }}">
+    </label>
+    <p class="lede">Lotledger publishes with the Git sign-in already on this computer.</p>
+    <button type="submit">Save</button>
+  </form>
+</details>
+</div>
+{% endblock %}

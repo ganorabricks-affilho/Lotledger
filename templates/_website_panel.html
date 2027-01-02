@@ -1,0 +1,40 @@
+{% set part = website_part %}
+{% set shown = part and part.shown and not part.gone_on %}
+<div class="panel" id="website">
+  <div class="website-head">
+    <div>
+      <h2>Website</h2>
+      <p class="lede">
+        {% if part and part.gone_on %}{{ part.gone_reason }}, so it was taken off the website list.
+        {% elif shown and part.photos %}Flagged for the website. Changes go live when you <a href="{{ url_for('website_page') }}">update the website</a>.
+        {% elif shown %}Flagged. Add at least one photo so it can go on the website.
+        {% else %}Not on the website.{% endif %}
+      </p>
+    </div>
+    <form method="post" action="{{ url_for('website_part_shown', bl_inventory_id=bl_id) }}">
+      <input type="hidden" name="shown" value="{{ '0' if shown else '1' }}">
+      <button class="btn{{ ' ghost' if shown else '' }}" type="submit">{% if shown %}Take off website{% elif part and part.gone_on %}Put back{% else %}Show on website{% endif %}</button>
+    </form>
+  </div>
+  {% if part and part.photos %}
+  <ul class="website-photos">
+    {% for photo in part.photos %}
+    <li>
+      <a href="{{ url_for('website_photo', photo_id=photo.id) }}"><img src="{{ url_for('website_photo', photo_id=photo.id) }}" alt="Photo {{ loop.index }}"></a>
+      <div>
+        {% if not loop.first %}
+        <form method="post" action="{{ url_for('website_photo_change', photo_id=photo.id, action='first') }}"><button class="plain" type="submit">Make first</button></form>
+        {% else %}<span></span>{% endif %}
+        <form class="sync-form" method="post" action="{{ url_for('website_photo_change', photo_id=photo.id, action='delete') }}" data-confirm="Delete this photo from Lotledger, including the original?"><button class="plain danger" type="submit">Delete</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form class="photo-drop" id="photo-drop" method="post" enctype="multipart/form-data" action="{{ url_for('website_part_photos', bl_inventory_id=bl_id) }}">
+    <label for="photo-input">Drag photos here, or choose them</label>
+    <input id="photo-input" type="file" name="photos" accept="image/*,.heic,.heif" multiple>
+    <button type="submit">Add photos</button>
+    <p class="lede" role="status"></p>
+  </form>
+</div>

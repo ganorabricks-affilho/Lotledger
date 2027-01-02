@@ -1,10 +1,11 @@
 import calendar
 import json
+import os
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from flask import Flask, Response, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
 import bricklink
 import brickowl
@@ -12,6 +13,7 @@ import brickstore
 import database as db
 import drawer_layout
 import minifig_catalog
+import website
 from paths import bundle_root
 
 _bundle = bundle_root()
@@ -21,7 +23,7 @@ app = Flask(
     static_folder=str(_bundle / "static"),
 )
 app.secret_key = "lotledger-local-dev"
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024  # One phone photo at a time.
 db.init_db()
 
 SOURCES = ["BrickLink", "BrickOwl", "eBay", "Goodwill", "Facebook Marketplace", "Other"]
@@ -34,6 +36,8 @@ _price_refresh_running = False
 
 def _nav_section() -> str:
     endpoint = request.endpoint or ""
+    if endpoint.startswith("website"):
+        return "inventory"
     if endpoint in {
         "inventory",
         "inventory_detail",
@@ -1287,7 +1291,111 @@ def inventory_detail(bl_inventory_id):
         "inventory_detail.html",
         item=_present_inventory(item),
         pretty_json=pretty_json,
+        website_part=website.get_part(bl_inventory_id),
     )
+
+
+@app.route("/website")
+def website_page():
+    return render_template("website.html", site=website.overview())
+
+
+@app.route("/website/status")
+def website_status():
+    return jsonify({"running": website.overview()["running"]})
+
+
+WEBSITE_JOBS = {
+    "bring-in": ("Bringing in the parts already on the website…", website.bring_in),
+    "update": ("Updating the website…", website.publish_selection),
+    "take-over": ("Updating the website…", lambda: website.publish_selection(take_over=True)),
+    "check": ("Checking for sold parts…", website.check_sales),
+    "confirm-sold": ("Taking sold parts off…", lambda: website.check_sales(confirmed=True)),
+}
+
+
+@app.route("/website/run/<job>", methods=["POST"])
+def website_run(job):
+    if job not in WEBSITE_JOBS:
+        flash("That website action does not exist.")
+    elif not website.start(*WEBSITE_JOBS[job]):
+        flash("The website is already being updated. Try again when it finishes.")
+    return redirect(url_for("website_page"))
+
+
+@app.route("/website/repo", methods=["POST"])
+def website_repo_save():
+    url = (request.form.get("repo_url") or "").strip()
+    if url.startswith("-"):
+        flash("That is not a repository address.")
+    else:
+        db.set_setting("website_repo_url", url)
+        flash("Website repository saved.")
+    return redirect(url_for("website_page"))
+
+
+@app.route("/website/parts/<bl_inventory_id>")
+def website_part(bl_inventory_id):
+    if db.get_store_inventory(bl_inventory_id):
+        return redirect(url_for("inventory_detail", bl_inventory_id=bl_inventory_id, _anchor="website"))
+    part = website.get_part(bl_inventory_id)
+    if part is None:
+        flash("That part is not on the website list.")
+        return redirect(url_for("website_page"))
+    return render_template("website_part.html", website_part=part)
+
+
+def _website_change(bl_inventory_id: str, change):
+    try:
+        change()
+    except ValueError as exc:
+        flash(str(exc))
+    return redirect(url_for("website_part", bl_inventory_id=bl_inventory_id))
+
+
+@app.route("/website/parts/<bl_inventory_id>/shown", methods=["POST"])
+def website_part_shown(bl_inventory_id):
+    shown = request.form.get("shown") == "1"
+    return _website_change(bl_inventory_id, lambda: website.set_shown(bl_inventory_id, shown))
+
+
+@app.route("/website/parts/<bl_inventory_id>/photos", methods=["POST"])
+def website_part_photos(bl_inventory_id):
+    def save():
+        files = [file for file in request.files.getlist("photos") if file.filename]
+        if not files:
+            raise ValueError("Choose at least one photo.")
+        for file in files:
+            website.add_photo(bl_inventory_id, file.read())
+
+    if request.headers.get("X-Requested-With") != "fetch":
+        return _website_change(bl_inventory_id, save)
+    try:
+        save()
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"ok": True})
+
+
+@app.route("/website/photos/<int:photo_id>.jpg")
+def website_photo(photo_id):
+    try:
+        return send_file(website.photo_path(photo_id), mimetype="image/jpeg")
+    except (ValueError, FileNotFoundError):
+        return Response("No photo", status=404)
+
+
+@app.route("/website/photos/<int:photo_id>/<action>", methods=["POST"])
+def website_photo_change(photo_id, action):
+    changes = {"delete": website.delete_photo, "first": website.move_photo_first}
+    try:
+        if action not in changes:
+            raise ValueError("That photo action does not exist.")
+        bl_inventory_id = changes[action](photo_id)
+    except ValueError as exc:
+        flash(str(exc))
+        return redirect(url_for("website_page"))
+    return redirect(url_for("website_part", bl_inventory_id=bl_inventory_id))
 
 
 def _price_fetched_at(value: str):
@@ -1610,4 +1718,6 @@ def _lot_from_form():
 
 if __name__ == "__main__":
     db.init_db()
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":  # Only in the process that serves pages.
+        website.start_watching()
     app.run(debug=True, port=5050)

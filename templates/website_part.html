@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ website_part.record.title }} · Website · Ganorabricks{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('website_page') }}">Website</a> / {{ website_part.bl_inventory_id }}</p>
+<h1>{{ website_part.record.title }}</h1>
+<p class="lede">This part is not in the local BrickLink inventory.</p>
+{% with bl_id = website_part.bl_inventory_id %}{% include "_website_panel.html" %}{% endwith %}
+{% endblock %}

@@ -16,7 +16,12 @@ a = Analysis(
         (str(root / "templates"), "templates"),
         (str(root / "static"), "static"),
     ],
-    hiddenimports=["clr"],
+    hiddenimports=[
+        "clr",
+        # Used by the page builder loaded from the website repository.
+        "argparse",
+        "http.server",
+    ],
     excludes=[],
 )
 pyz = PYZ(a.pure)
